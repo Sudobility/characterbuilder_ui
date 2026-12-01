@@ -4,7 +4,7 @@ import {
   type FeatureGroup,
   type FeatureMeta,
 } from '@sudobility/characterbuilder_lib';
-import type { FaceSpec } from '@sudobility/characterbuilder_types';
+import type { CharacterSpec } from '@sudobility/characterbuilder_types';
 import { TraitOption } from './trait-icons';
 import {
   Card,
@@ -25,7 +25,9 @@ import {
 
 const UNSET = '__unset__';
 
-type SetFeature = (key: keyof FaceSpec, value: unknown) => void;
+// The spec field a control edits — a human FaceSpec key or an animal species key,
+// hence a plain string (the active kind decides which vocabulary applies).
+type SetFeature = (key: string, value: unknown) => void;
 
 function EnumField(props: {
   meta: FeatureMeta;
@@ -198,11 +200,12 @@ function SliderField(props: {
  */
 export function FaceSpecGroupCard(props: {
   group: FeatureGroup;
-  spec: FaceSpec;
+  spec: CharacterSpec;
   set: SetFeature;
   extra?: ReactNode;
 }) {
-  const { group, spec, set, extra } = props;
+  const { group, set, extra } = props;
+  const spec = props.spec as Record<string, unknown>;
   return (
     <Card>
       <CardHeader>
@@ -277,7 +280,7 @@ export function FaceSpecGroupCard(props: {
  * e.g. the hierarchical ancestry picker under "Who they are".
  */
 export function FaceSpecForm(props: {
-  spec: FaceSpec;
+  spec: CharacterSpec;
   set: SetFeature;
   extras?: Partial<Record<string, ReactNode>>;
 }) {

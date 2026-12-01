@@ -42,8 +42,8 @@ const REGISTRY: Partial<Record<keyof FaceSpec, Record<string, ReactNode>>> = {
   ...(colorIcons as Record<string, Record<string, ReactNode>>),
 };
 
-export function hasTraitIcon(trait: keyof FaceSpec, value: string): boolean {
-  return Boolean(REGISTRY[trait]?.[value]);
+export function hasTraitIcon(trait: string, value: string): boolean {
+  return Boolean(REGISTRY[trait as keyof FaceSpec]?.[value]);
 }
 
 /**
@@ -83,14 +83,14 @@ export function TraitIcon({
   size = 22,
   className,
 }: {
-  trait: keyof FaceSpec;
+  trait: string;
   value: string;
   size?: number;
   className?: string;
 }) {
-  const node = REGISTRY[trait]?.[value];
+  const node = REGISTRY[trait as keyof FaceSpec]?.[value];
   if (!node) return null;
-  const accent = FAMILY_ACCENT[trait];
+  const accent = FAMILY_ACCENT[trait as keyof FaceSpec];
   return (
     <svg
       viewBox="0 0 48 48"
@@ -120,7 +120,7 @@ export function TraitOption({
   value,
   label,
 }: {
-  trait: keyof FaceSpec;
+  trait: string;
   value: string;
   label: string;
 }) {
