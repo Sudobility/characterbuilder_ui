@@ -7,7 +7,11 @@ import {
   useGenerate,
   useGeneration,
 } from '@sudobility/characterbuilder_client';
-import { FACE_FEATURE_VALUES, type FaceSpec } from '@sudobility/characterbuilder_types';
+import {
+  FACE_FEATURE_VALUES,
+  type FaceSpec,
+  type GenerationParams,
+} from '@sudobility/characterbuilder_types';
 import { ImageTile } from './ImageTile';
 import { blobToDownscaledDataUrl } from '../lib/image';
 import {
@@ -65,10 +69,19 @@ export function VariationPanel({
   sourceImageId,
   characterId,
   baseSpec,
+  baseParams,
 }: {
   sourceImageId: string;
   characterId: string;
   baseSpec: FaceSpec;
+  /**
+   * The settings the SOURCE image was generated with (art style, size, shot,
+   * expression, Look level, style note, seed). Reused verbatim so a variation
+   * keeps the original look; only the image count is overridden by this panel.
+   * Absent for older images that never recorded their params — then we fall
+   * back to the historical headshot defaults.
+   */
+  baseParams?: GenerationParams;
 }) {
   const client = useCharacterBuilderClient();
   const { navigate } = useLocalizedNavigate();
@@ -193,13 +206,19 @@ export function VariationPanel({
         ...(referenceImage ? { referenceImage } : {}),
         ...(combinedDescription ? { description: combinedDescription } : {}),
         ...(imageNote.trim() ? { imageNote: imageNote.trim() } : {}),
+        // Reuse ALL of the source image's original settings (art style, size,
+        // shot, expression, Look level, style note, seed); only the image count
+        // is driven by this panel. Fall back to the historical headshot defaults
+        // for older images that never recorded their params.
         params: {
+          ...(baseParams ?? {
+            size: 'portrait',
+            shot: 'headshot',
+            expression: 'neutral',
+            artStyle: 'naturalistic',
+            conformity: 0,
+          }),
           count: n,
-          size: 'portrait',
-          shot: 'headshot',
-          expression: 'neutral',
-          artStyle: 'naturalistic',
-          conformity: 0,
         },
       },
       {
