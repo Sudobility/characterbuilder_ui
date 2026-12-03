@@ -1,53 +1,40 @@
 /**
- * @sudobility/characterbuilder_ui — reusable CharacterBuilder UI.
+ * @sudobility/characterbuilder_ui — reusable, PRESENTATIONAL CharacterBuilder UI.
  *
- * The characterbuilder-specific presentational layer extracted from
- * `characterbuilder_app`: the FaceSpec editor form, the bespoke trait-icon
- * line-art set, portrait/variation/full-body panels, the ancestry picker, plus
- * the localized routing/i18n helpers and breadcrumb plumbing the app chrome
- * uses. Modeled on `@sudobility/sudojo_ui`.
+ * Mirrors `@sudobility/sudojo_ui`: components here hold no business logic, no
+ * network, and no localized strings. State + logic come from
+ * `@sudobility/characterbuilder_lib` hooks, network from
+ * `@sudobility/characterbuilder_client`, and every user-facing string is passed
+ * in — as plain pre-localized props, or (for the string-heavy generation panels)
+ * via an injected `localize` callback. Navigation goes through the `Navigator`
+ * contract, never react-router.
  *
  * Generic app-shell/auth pieces live in `@sudobility/building_blocks`, not here.
  */
 
+// Localization callback type (passed into string-heavy components)
+export type { Localize } from './localize';
+
+// Navigation contract (the app supplies the concrete react-router adapter)
+export { NavigatorProvider, useNavigator } from './navigation/navigator';
+
 // FaceSpec editor
-export { FaceSpecForm, FaceSpecGroupCard } from './components/FaceSpecForm';
+export {
+  FaceSpecForm,
+  FaceSpecGroupCard,
+  type FaceSpecFormLabels,
+} from './components/FaceSpecForm';
 
-// Portrait / generation panels
-export { ImageTile } from './components/ImageTile';
-export { FullBodyPanel } from './components/FullBodyPanel';
-export { VariationPanel } from './components/VariationPanel';
+// Portrait / generation panels (pure; driven by lib hooks)
+export { ImageTile, type ImageTileLabels } from './components/ImageTile';
+export { FullBodyPanel, type FullBodyPanelProps } from './components/FullBodyPanel';
+export { VariationPanel, type VariationPanelProps } from './components/VariationPanel';
 
-// Ancestry
-export { AncestryPicker, pathLabel, pathForAncestry } from './components/AncestryPicker';
+// Ancestry (taxonomy logic now lives in characterbuilder_lib)
+export { AncestryPicker } from './components/AncestryPicker';
 
 // Trait icons (bespoke SVG line-art)
 export { TraitIcon, TraitOption, hasTraitIcon } from './components/trait-icons';
 
-// Localized routing / links
-export { LocalizedLink } from './components/layout/LocalizedLink';
-export { LinkWrapper } from './components/layout/LinkWrapper';
-export { LocalizedNavigate } from './components/routing/LocalizedNavigate';
-export { useLocalizedNavigate } from './hooks/useLocalizedNavigate';
-
-// Breadcrumbs (URL-derived)
-export { useBreadcrumbs } from './hooks/useBreadcrumbs';
-export { BreadcrumbBuilder } from './utils/BreadcrumbBuilder';
-
 // Error boundary
 export { ErrorBoundary } from './components/shell/ErrorBoundary';
-
-// Language configuration
-export {
-  SUPPORTED_LANGUAGES,
-  DEFAULT_LANGUAGE,
-  LANGUAGE_STORAGE_KEY,
-  LANGUAGE_CONFIGS,
-  LANGUAGE_NAMES,
-  isLanguageSupported,
-  type SupportedLanguage,
-} from './config/languages';
-
-// Image helpers
-export { fileToDownscaledDataUrl, blobToDownscaledDataUrl } from './lib/image';
-export { downloadImage } from './lib/download';

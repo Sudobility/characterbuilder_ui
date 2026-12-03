@@ -25,6 +25,19 @@ import {
 
 const UNSET = '__unset__';
 
+/** The few pre-localized strings the form renders itself (the rest come from lib metadata). */
+export interface FaceSpecFormLabels {
+  /** Placeholder + option text for an unset enum/slider value ("Any"). */
+  any: string;
+  /** The "clear this slider" action ("Let casting decide"). */
+  letCastingDecide: string;
+}
+
+const DEFAULT_LABELS: FaceSpecFormLabels = {
+  any: 'Any',
+  letCastingDecide: 'Let casting decide',
+};
+
 // The spec field a control edits — a human FaceSpec key or an animal species key,
 // hence a plain string (the active kind decides which vocabulary applies).
 type SetFeature = (key: string, value: unknown) => void;
@@ -33,8 +46,9 @@ function EnumField(props: {
   meta: FeatureMeta;
   value: string | undefined;
   set: SetFeature;
+  labels: FaceSpecFormLabels;
 }) {
-  const { meta, value, set } = props;
+  const { meta, value, set, labels } = props;
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={meta.key as string}>{meta.label}</Label>
@@ -43,10 +57,10 @@ function EnumField(props: {
         onValueChange={(v) => set(meta.key, v === UNSET ? undefined : v)}
       >
         <SelectTrigger id={meta.key as string} className="w-full">
-          <SelectValue placeholder="Any" />
+          <SelectValue placeholder={labels.any} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={UNSET}>Any</SelectItem>
+          <SelectItem value={UNSET}>{labels.any}</SelectItem>
           {meta.options!.map((o) => (
             <SelectItem key={o.value} value={o.value}>
               <TraitOption trait={meta.key} value={o.value} label={o.label} />
@@ -147,15 +161,16 @@ function SliderField(props: {
   meta: FeatureMeta;
   value: number | undefined;
   set: SetFeature;
+  labels: FaceSpecFormLabels;
 }) {
-  const { meta, value, set } = props;
+  const { meta, value, set, labels } = props;
   const midpoint = Math.round(((meta.min! + meta.max!) / 2) * 2) / 2;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={meta.key as string}>{meta.label}</Label>
         <span className="text-sm tabular-nums text-theme-text-secondary">
-          {value == null ? 'Any' : `${value} ${meta.unit ?? ''}`}
+          {value == null ? labels.any : `${value} ${meta.unit ?? ''}`}
         </span>
       </div>
       <input
@@ -166,7 +181,7 @@ function SliderField(props: {
         step={meta.step ?? 1}
         value={value ?? midpoint}
         onChange={(event) => set(meta.key, Number(event.target.value))}
-        aria-valuetext={value == null ? 'Any' : `${value} ${meta.unit ?? ''}`}
+        aria-valuetext={value == null ? labels.any : `${value} ${meta.unit ?? ''}`}
         className="w-full accent-current"
       />
       <div className="flex items-center justify-between text-xs text-theme-text-secondary">
@@ -178,7 +193,7 @@ function SliderField(props: {
           onClick={() => set(meta.key, undefined)}
           className="underline underline-offset-2"
         >
-          Let casting decide
+          {labels.letCastingDecide}
         </button>
         <span>
           {meta.max} {meta.unit}
@@ -203,8 +218,10 @@ export function FaceSpecGroupCard(props: {
   spec: CharacterSpec;
   set: SetFeature;
   extra?: ReactNode;
+  labels?: FaceSpecFormLabels;
 }) {
   const { group, set, extra } = props;
+  const labels = props.labels ?? DEFAULT_LABELS;
   const spec = props.spec as Record<string, unknown>;
   return (
     <Card>
@@ -229,6 +246,7 @@ export function FaceSpecGroupCard(props: {
                   meta={meta}
                   value={value as string | undefined}
                   set={set}
+                  labels={labels}
                 />
               );
             if (meta.kind === 'multi')
@@ -256,6 +274,7 @@ export function FaceSpecGroupCard(props: {
                   meta={meta}
                   value={value as number | undefined}
                   set={set}
+                  labels={labels}
                 />
               );
             return (
@@ -283,8 +302,9 @@ export function FaceSpecForm(props: {
   spec: CharacterSpec;
   set: SetFeature;
   extras?: Partial<Record<string, ReactNode>>;
+  labels?: FaceSpecFormLabels;
 }) {
-  const { spec, set, extras } = props;
+  const { spec, set, extras, labels } = props;
   return (
     <div className="flex flex-col gap-4">
       {FEATURE_GROUPS.map((group) => (
@@ -294,6 +314,7 @@ export function FaceSpecForm(props: {
           spec={spec}
           set={set}
           extra={extras?.[group.id]}
+          labels={labels}
         />
       ))}
     </div>

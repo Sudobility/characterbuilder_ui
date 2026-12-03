@@ -2,6 +2,12 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface Props {
   children: ReactNode;
+  /** Pre-localized fallback heading. Defaults to English if omitted. */
+  title?: string;
+  /** Pre-localized fallback body text. */
+  message?: string;
+  /** Pre-localized reload-button label. */
+  reloadLabel?: string;
 }
 interface State {
   error: Error | null;
@@ -41,17 +47,17 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex min-h-[60vh] items-center justify-center p-6 text-center">
           <div>
             <h1 className="text-xl font-semibold text-theme-text-primary">
-              Something went wrong
+              {this.props.title ?? 'Something went wrong'}
             </h1>
             <p className="mt-2 text-sm text-theme-text-secondary">
-              Reload the page to try again.
+              {this.props.message ?? 'Reload the page to try again.'}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="mt-4 rounded-md bg-theme-accent-primary px-4 py-2 text-sm font-medium text-white"
             >
-              Reload
+              {this.props.reloadLabel ?? 'Reload'}
             </button>
           </div>
         </div>
