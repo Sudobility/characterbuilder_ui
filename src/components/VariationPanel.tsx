@@ -1,6 +1,12 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { GeneratedImage } from '@sudobility/characterbuilder_types';
-import type { UseVariationResult } from '@sudobility/characterbuilder_lib';
+import {
+  type UseVariationResult,
+  type LocalizedText,
+  titleCase,
+  generationStatusLabel,
+  generationErrorLabel,
+} from '@sudobility/characterbuilder_lib';
 import type { Localize } from '../localize';
 import {
   Button,
@@ -18,10 +24,6 @@ import {
   Text,
   TextArea,
 } from '../ui';
-
-function titleCase(v: string): string {
-  return v.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
-}
 
 export interface VariationPanelProps {
   /** Logic + state from `useVariation` (called by the app). */
@@ -50,8 +52,7 @@ export function VariationPanel({ variation, localize, renderResultImage }: Varia
     additionalPrompt,
     setAdditionalPrompt,
     bigAgeJump,
-    changedAge,
-    changedFields,
+    suggestedNoteParts,
     busy,
     status,
     count_n,
@@ -68,36 +69,25 @@ export function VariationPanel({ variation, localize, renderResultImage }: Varia
     return f ? localize(f.labelKey) : key;
   };
 
-  const suggestedNote = (() => {
-    const parts: string[] = [];
-    if (changedAge != null) parts.push(localize('variation.note.age', { age: changedAge }));
-    for (const { key, value } of changedFields) {
-      parts.push(localize('variation.note.trait', { value: titleCase(value), trait: fieldLabel(key).toLowerCase() }));
-    }
-    return parts.join(', ');
-  })();
+  const tx = (t: LocalizedText | null) =>
+    t == null ? null : 'text' in t ? t.text : localize(t.key, t.params);
+
+  const suggestedNote = suggestedNoteParts
+    .map((p) =>
+      p.kind === 'age'
+        ? localize('variation.note.age', { age: p.age })
+        : localize('variation.note.trait', {
+            value: titleCase(p.value),
+            trait: localize(p.labelKey).toLowerCase(),
+          })
+    )
+    .join(', ');
   useEffect(() => {
     if (!noteEdited) setImageNote(suggestedNote);
   }, [suggestedNote, noteEdited]);
 
-  const genLabel =
-    status === 'enqueuing'
-      ? localize('variation.status.enqueuing')
-      : status === 'running'
-        ? localize('variation.status.rendering')
-        : status === 'queued'
-          ? localize('variation.status.queued')
-          : localize('variation.generate', { count: count_n });
-
-  const errorText =
-    error == null
-      ? null
-      : error.kind === 'insufficient'
-        ? localize('variation.error.insufficient', {
-            required: error.required ?? 0,
-            balance: error.balance ?? 0,
-          })
-        : error.message;
+  const genLabel = tx(generationStatusLabel(status, 'variation', count_n));
+  const errorText = tx(generationErrorLabel(error, 'variation'));
 
   return (
     <Card>

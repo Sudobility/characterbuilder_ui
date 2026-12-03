@@ -1,6 +1,11 @@
 import { type ReactNode } from 'react';
 import type { GeneratedImage } from '@sudobility/characterbuilder_types';
-import type { UseFullBodySheetResult } from '@sudobility/characterbuilder_lib';
+import {
+  type UseFullBodySheetResult,
+  type LocalizedText,
+  generationStatusLabel,
+  generationErrorLabel,
+} from '@sudobility/characterbuilder_lib';
 import type { Localize } from '../localize';
 import {
   Button,
@@ -52,24 +57,11 @@ export function FullBodyPanel({ sheet, localize, renderResultImage }: FullBodyPa
     generate,
   } = sheet;
 
-  const genLabel =
-    status === 'enqueuing'
-      ? localize('fullBody.status.enqueuing')
-      : status === 'running'
-        ? localize('fullBody.status.rendering')
-        : status === 'queued'
-          ? localize('fullBody.status.queued')
-          : localize('fullBody.generate', { count: count_n });
+  const tx = (t: LocalizedText | null) =>
+    t == null ? null : 'text' in t ? t.text : localize(t.key, t.params);
 
-  const errorText =
-    error == null
-      ? null
-      : error.kind === 'insufficient'
-        ? localize('fullBody.error.insufficient', {
-            required: error.required ?? 0,
-            balance: error.balance ?? 0,
-          })
-        : error.message;
+  const genLabel = tx(generationStatusLabel(status, 'fullBody', count_n));
+  const errorText = tx(generationErrorLabel(error, 'fullBody'));
 
   return (
     <Card>
