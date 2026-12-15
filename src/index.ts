@@ -38,3 +38,5 @@ export { TraitIcon, TraitOption, hasTraitIcon } from './components/trait-icons';
 
 // Error boundary
 export { ErrorBoundary } from './components/shell/ErrorBoundary';
+
+export { LookalikeLevelPicker, type LookalikeLevelPickerProps } from './components/LookalikeLevelPicker';
