@@ -40,3 +40,8 @@ export { TraitIcon, TraitOption, hasTraitIcon } from './components/trait-icons';
 export { ErrorBoundary } from './components/shell/ErrorBoundary';
 
 export { LookalikeLevelPicker, type LookalikeLevelPickerProps } from './components/LookalikeLevelPicker';
+
+export { HairstylePicker } from './components/head/HairstylePicker';
+export { HeadBuilder } from './components/head/HeadBuilder';
+export { EmbeddedHeadBuilder } from './components/head/EmbeddedHeadBuilder';
+export { ApprovedHead } from './components/head/ApprovedHead';

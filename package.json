@@ -1,6 +1,6 @@
 {
   "name": "@sudobility/characterbuilder_ui",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "Reusable, presentational CharacterBuilder UI: FaceSpec editor, trait-icon art, portrait/variation panels, navigation contract",
   "type": "module",
   "main": "dist/index.js",
@@ -11,10 +11,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./prepare-forma": "./scripts/prepare-forma.mjs"
   },
   "files": [
-    "dist/**/*"
+    "dist/**/*",
+    "assets/hairstyles",
+    "scripts/prepare-forma.mjs",
+    "scripts/forma-renderer.js"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/fix-esm-imports.mjs",
@@ -26,18 +30,18 @@
   },
   "peerDependencies": {
     "@sudobility/building_blocks": "^0.0.395",
-    "@sudobility/characterbuilder_lib": "^0.1.28",
-    "@sudobility/characterbuilder_types": "^0.1.21",
+    "@sudobility/characterbuilder_lib": "^0.1.29",
+    "@sudobility/characterbuilder_types": "^0.1.22",
     "@sudobility/components": "^5.3.79",
     "@sudobility/routing": "^0.0.4",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0",
-    "@sudobility/types": "^1.11.2"
+    "@sudobility/types": "^1.11.3"
   },
   "devDependencies": {
     "@sudobility/building_blocks": "^0.0.395",
-    "@sudobility/characterbuilder_lib": "^0.1.28",
-    "@sudobility/characterbuilder_types": "^0.1.21",
+    "@sudobility/characterbuilder_lib": "^0.1.29",
+    "@sudobility/characterbuilder_types": "^0.1.22",
     "@sudobility/components": "^5.3.79",
     "@sudobility/routing": "^0.0.4",
     "@types/node": "~26.6.5",

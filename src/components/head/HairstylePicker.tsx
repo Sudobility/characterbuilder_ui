@@ -1,0 +1,72 @@
+import { useId, useState } from 'react';
+import { HAIRSTYLE_CATALOG, type HairStyle } from '@sudobility/characterbuilder_types';
+
+const groupNames = [...new Set(HAIRSTYLE_CATALOG.map((style) => style.group))];
+
+export function HairstylePicker({ value, onChange, assetBase = '/', details, onDetailsChange }: {
+  value?: HairStyle;
+  assetBase?: string;
+  details?: string;
+  onDetailsChange?: (value: string | undefined) => void;
+  onChange: (style: HairStyle | undefined) => void;
+}) {
+  const groupId = useId();
+  const [group, setGroup] = useState<string>('All');
+  const [query, setQuery] = useState('');
+  const selected = HAIRSTYLE_CATALOG.find((style) => style.id === value);
+  const search = query.trim().toLowerCase();
+  const styles = HAIRSTYLE_CATALOG.filter((style) =>
+    (group === 'All' || style.group === group) &&
+    (!search || (style.label + ' ' + style.group).toLowerCase().includes(search))
+  );
+
+  return (
+    <section className="rounded-xl border border-theme-border bg-theme-bg-primary p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-semibold">Hairstyle</h3>
+          <p className="text-sm text-theme-text-secondary">{selected?.label ?? 'Let casting decide'}</p>
+        </div>
+        <button type="button" className="rounded-md border border-theme-border px-3 py-2 text-sm"
+          disabled={!value} onClick={() => onChange(undefined)}>Clear style</button>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+          aria-label="Search hairstyles" placeholder="Search hairstyles"
+          className="w-full rounded-md border border-theme-border bg-theme-bg-primary px-3 py-2 text-sm" />
+        <div role="group" aria-label="Hairstyle categories" className="flex flex-wrap gap-2">
+          {['All', ...groupNames].map((name) => (
+            <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)}
+              className={`rounded-full border px-3 py-1.5 text-sm ${group === name
+                ? 'border-blue-600 bg-blue-600 text-white' : 'border-theme-border'}`}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <fieldset className="grid max-h-[32rem] grid-cols-2 gap-3 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-3 lg:grid-cols-4">
+        <legend className="sr-only">Select a hairstyle</legend>
+        {styles.map(({ id, label }) => (
+          <label key={id} className={`relative cursor-pointer overflow-hidden rounded-lg border-2
+            focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600
+            ${id === value ? 'border-blue-600' : 'border-theme-border hover:border-blue-500'}`}>
+            <input className="sr-only" type="radio" name={groupId} value={id} checked={id === value}
+              onChange={() => onChange(id)} />
+            <img src={`${assetBase}hairstyles/${id}.webp`} alt=""
+              width={300} height={300} loading="lazy" className="aspect-square w-full bg-stone-200 object-cover" />
+            <span className="block px-3 py-2.5 text-sm font-medium">{label}</span>
+            {id === value && <span aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-white">✓</span>}
+          </label>
+        ))}
+        {styles.length === 0 && <p className="col-span-full text-sm">No hairstyles match your search.</p>}
+      </fieldset>
+      {onDetailsChange && <label className="mt-4 flex flex-col gap-1 text-sm">
+        Hairstyle details
+        <input value={details ?? ''} maxLength={500}
+          placeholder="For example, small gold beads or a loose side fringe"
+          className="rounded-md border border-theme-border bg-theme-bg-primary px-3 py-2"
+          onChange={(event) => onDetailsChange(event.target.value || undefined)} />
+      </label>}
+    </section>
+  );
+}
