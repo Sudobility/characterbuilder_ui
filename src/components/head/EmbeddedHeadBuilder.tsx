@@ -9,7 +9,12 @@ declare global {
   }
 }
 
-const send = (message: object) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+function send(message: object) {
+  const serialized = JSON.stringify(message);
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(serialized);
+  else (window as Window & { chrome?: { webview?: { postMessage(value: string): void } } })
+    .chrome?.webview?.postMessage(serialized);
+}
 
 /** The WebGL editor surface hosted inside the native 3D step. */
 export function EmbeddedHeadBuilder({ assetBase }: { assetBase: string }) {

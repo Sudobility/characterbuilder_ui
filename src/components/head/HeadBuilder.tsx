@@ -18,6 +18,39 @@ type RendererModule = {
   createHead(canvas: HTMLCanvasElement): Promise<HeadRenderer>;
 };
 
+declare global {
+  interface Window {
+    characterBuilderFormaRenderers?: Map<string, RendererModule>;
+  }
+}
+
+const pendingRenderers = new Map<string, Promise<RendererModule>>();
+
+function loadRenderer(path: string): Promise<RendererModule> {
+  const url = new URL(path, document.baseURI).href;
+  const ready = window.characterBuilderFormaRenderers?.get(url);
+  if (ready) return Promise.resolve(ready);
+  const pending = pendingRenderers.get(url);
+  if (pending) return pending;
+
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.src = url;
+  const loading = new Promise<RendererModule>((resolve, reject) => {
+    const finish = (renderer?: RendererModule) => {
+      pendingRenderers.delete(url);
+      script.remove();
+      if (renderer) resolve(renderer);
+      else reject(new Error('Could not load the Forma 3D renderer.'));
+    };
+    script.onload = () => finish(window.characterBuilderFormaRenderers?.get(url));
+    script.onerror = () => finish();
+  });
+  pendingRenderers.set(url, loading);
+  document.head.append(script);
+  return loading;
+}
+
 const viewOptions = [
   ['surface', 'Surface'], ['muscles', 'Muscles'], ['bone', 'Bone'],
   ['section', 'Section'], ['displacement', 'Displacement'],
@@ -68,7 +101,7 @@ export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBu
     let instance: HeadRenderer | undefined;
     const surface = canvas.current;
     const url = `${assetBase}forma/renderer.js`;
-    void import(/* @vite-ignore */ url).then(async (module: RendererModule) => {
+    void loadRenderer(url).then(async (module) => {
       if (cancelled) return;
       instance = await module.createHead(surface);
       if (cancelled) { instance.dispose(); return; }

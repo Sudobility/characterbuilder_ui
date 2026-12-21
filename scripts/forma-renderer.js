@@ -138,3 +138,11 @@ export async function createHead(canvas) {
     },
   };
 }
+
+// The public renderer is loaded by a module script in both Vite dev and production.
+if (typeof window !== 'undefined') {
+  window.characterBuilderFormaRenderers ??= new Map();
+  window.characterBuilderFormaRenderers.set(import.meta.url, {
+    controls, getDefaults, grooms, createHead,
+  });
+}

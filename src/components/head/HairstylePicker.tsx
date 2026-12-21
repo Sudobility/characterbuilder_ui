@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
-import { HAIRSTYLE_CATALOG, type HairStyle } from '@sudobility/characterbuilder_types';
+import { HAIRSTYLE_COUNTRIES, hairstyleCollection, hairstylePreviewFile, type HairstyleCountry } from '@sudobility/characterbuilder_lib';
+import { HAIRSTYLE_CATALOG, type HairStyle, type Sex } from '@sudobility/characterbuilder_types';
 
-const groupNames = [...new Set(HAIRSTYLE_CATALOG.map((style) => style.group))];
-
-export function HairstylePicker({ value, onChange, assetBase = '/', details, onDetailsChange }: {
+export function HairstylePicker({ value, onChange, assetBase = '/', details, onDetailsChange, sex }: {
   value?: HairStyle;
+  sex?: Sex;
   assetBase?: string;
   details?: string;
   onDetailsChange?: (value: string | undefined) => void;
@@ -13,10 +13,17 @@ export function HairstylePicker({ value, onChange, assetBase = '/', details, onD
   const groupId = useId();
   const [group, setGroup] = useState<string>('All');
   const [query, setQuery] = useState('');
+  const [country, setCountry] = useState<HairstyleCountry>();
+  const [allForSex, setAllForSex] = useState<Sex>();
   const selected = HAIRSTYLE_CATALOG.find((style) => style.id === value);
   const search = query.trim().toLowerCase();
-  const styles = HAIRSTYLE_CATALOG.filter((style) =>
-    (group === 'All' || style.group === group) &&
+  const genderLabel = sex === 'male' ? 'Men’s styles' : sex === 'female' ? 'Women’s styles' : undefined;
+  const showAll = !!genderLabel && allForSex === sex;
+  const collection = hairstyleCollection(showAll ? undefined : sex, country);
+  const groupNames = ['All', ...new Set(collection.map(({ group }) => group))];
+  const activeGroup = groupNames.includes(group) ? group : 'All';
+  const styles = collection.filter((style) =>
+    (activeGroup === 'All' || style.group === activeGroup) &&
     (!search || (style.label + ' ' + style.group).toLowerCase().includes(search))
   );
 
@@ -31,20 +38,38 @@ export function HairstylePicker({ value, onChange, assetBase = '/', details, onD
           disabled={!value} onClick={() => onChange(undefined)}>Clear style</button>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        {genderLabel && <div role="group" aria-label="Hairstyle collection" className="flex gap-2">
+          <button type="button" aria-pressed={!showAll} onClick={() => setAllForSex(undefined)}
+            className={`rounded-md border px-3 py-1.5 text-sm ${!showAll ? 'border-blue-600 bg-blue-600 text-white' : 'border-theme-border'}`}>
+            {genderLabel}
+          </button>
+          <button type="button" aria-pressed={showAll} onClick={() => setAllForSex(sex)}
+            className={`rounded-md border px-3 py-1.5 text-sm ${showAll ? 'border-blue-600 bg-blue-600 text-white' : 'border-theme-border'}`}>
+            All styles
+          </button>
+        </div>}
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
           aria-label="Search hairstyles" placeholder="Search hairstyles"
           className="w-full rounded-md border border-theme-border bg-theme-bg-primary px-3 py-2 text-sm" />
+        <label className="flex w-full items-center gap-3 text-sm">
+          Country
+          <select value={country ?? ''} className="min-w-0 rounded-md border border-theme-border bg-theme-bg-primary px-3 py-2"
+            onChange={(event) => setCountry((event.target.value || undefined) as HairstyleCountry | undefined)}>
+            <option value="">All countries</option>
+            {HAIRSTYLE_COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
         <div role="group" aria-label="Hairstyle categories" className="flex flex-wrap gap-2">
-          {['All', ...groupNames].map((name) => (
-            <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${group === name
+          {groupNames.map((name) => (
+            <button key={name} type="button" aria-pressed={activeGroup === name} onClick={() => setGroup(name)}
+              className={`rounded-full border px-3 py-1.5 text-sm ${activeGroup === name
                 ? 'border-blue-600 bg-blue-600 text-white' : 'border-theme-border'}`}>
               {name}
             </button>
           ))}
         </div>
       </div>
-      <fieldset className="grid max-h-[32rem] grid-cols-2 gap-3 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-3 lg:grid-cols-4">
+      <fieldset tabIndex={0} className="grid max-h-[36rem] min-w-0 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-3 lg:grid-cols-4">
         <legend className="sr-only">Select a hairstyle</legend>
         {styles.map(({ id, label }) => (
           <label key={id} className={`relative cursor-pointer overflow-hidden rounded-lg border-2
@@ -52,13 +77,15 @@ export function HairstylePicker({ value, onChange, assetBase = '/', details, onD
             ${id === value ? 'border-blue-600' : 'border-theme-border hover:border-blue-500'}`}>
             <input className="sr-only" type="radio" name={groupId} value={id} checked={id === value}
               onChange={() => onChange(id)} />
-            <img src={`${assetBase}hairstyles/${id}.webp`} alt=""
-              width={300} height={300} loading="lazy" className="aspect-square w-full bg-stone-200 object-cover" />
+            <span className="relative block aspect-[4/5] bg-stone-200">
+              <img src={`${assetBase}hairstyles/${hairstylePreviewFile(id, sex)}`} alt="" loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover" />
+            </span>
             <span className="block px-3 py-2.5 text-sm font-medium">{label}</span>
             {id === value && <span aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-white">✓</span>}
           </label>
         ))}
-        {styles.length === 0 && <p className="col-span-full text-sm">No hairstyles match your search.</p>}
+        {styles.length === 0 && <p className="col-span-full text-sm">No hairstyles match these filters.</p>}
       </fieldset>
       {onDetailsChange && <label className="mt-4 flex flex-col gap-1 text-sm">
         Hairstyle details
