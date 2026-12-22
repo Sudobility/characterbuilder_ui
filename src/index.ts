@@ -45,3 +45,5 @@ export { HairstylePicker } from './components/head/HairstylePicker';
 export { HeadBuilder } from './components/head/HeadBuilder';
 export { EmbeddedHeadBuilder } from './components/head/EmbeddedHeadBuilder';
 export { ApprovedHead } from './components/head/ApprovedHead';
+
+export { WizardLayout, type WizardAction } from './components/WizardLayout';

@@ -1,10 +1,12 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@sudobility/components';
 import { useId, useState } from 'react';
 import { HAIRSTYLE_COUNTRIES, hairstyleCollection, hairstylePreviewFile, type HairstyleCountry } from '@sudobility/characterbuilder_lib';
 import { HAIRSTYLE_CATALOG, type HairStyle, type Sex } from '@sudobility/characterbuilder_types';
 
-export function HairstylePicker({ value, onChange, assetBase = '/', details, onDetailsChange, sex }: {
+export function HairstylePicker({ value, onChange, assetBase = '/', details, onDetailsChange, sex, photo }: {
   value?: HairStyle;
   sex?: Sex;
+  photo?: { uri: string; selected: boolean; onSelect(): void };
   assetBase?: string;
   details?: string;
   onDetailsChange?: (value: string | undefined) => void;
@@ -32,11 +34,16 @@ export function HairstylePicker({ value, onChange, assetBase = '/', details, onD
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold">Hairstyle</h3>
-          <p className="text-sm text-theme-text-secondary">{selected?.label ?? 'Let casting decide'}</p>
+          <p className="text-sm text-theme-text-secondary">{photo?.selected ? 'Hairstyle from reference photo' : selected?.label ?? 'Let casting decide'}</p>
         </div>
         <button type="button" className="rounded-md border border-theme-border px-3 py-2 text-sm"
-          disabled={!value} onClick={() => onChange(undefined)}>Clear style</button>
+          disabled={!value && !photo?.selected} onClick={() => onChange(undefined)}>Clear style</button>
       </div>
+      {photo && <button type="button" aria-pressed={photo.selected} onClick={photo.onSelect}
+        className={`mb-4 flex w-full items-center gap-3 rounded-lg border-2 p-2 text-left text-sm font-medium ${photo.selected ? 'border-blue-600' : 'border-theme-border'}`}>
+        <img src={photo.uri} alt="" className="h-20 w-16 rounded object-cover object-top" />
+        Keep hairstyle from reference photo
+      </button>}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {genderLabel && <div role="group" aria-label="Hairstyle collection" className="flex gap-2">
           <button type="button" aria-pressed={!showAll} onClick={() => setAllForSex(undefined)}
@@ -53,11 +60,14 @@ export function HairstylePicker({ value, onChange, assetBase = '/', details, onD
           className="w-full rounded-md border border-theme-border bg-theme-bg-primary px-3 py-2 text-sm" />
         <label className="flex w-full items-center gap-3 text-sm">
           Country
-          <select value={country ?? ''} className="min-w-0 rounded-md border border-theme-border bg-theme-bg-primary px-3 py-2"
-            onChange={(event) => setCountry((event.target.value || undefined) as HairstyleCountry | undefined)}>
-            <option value="">All countries</option>
-            {HAIRSTYLE_COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
+          <Select value={country ?? '__all__'} onValueChange={(value) =>
+            setCountry(value === '__all__' ? undefined : value as HairstyleCountry)}>
+            <SelectTrigger aria-label="Country" className="w-auto min-w-0"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All countries</SelectItem>
+              {HAIRSTYLE_COUNTRIES.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </label>
         <div role="group" aria-label="Hairstyle categories" className="flex flex-wrap gap-2">
           {groupNames.map((name) => (
@@ -69,20 +79,20 @@ export function HairstylePicker({ value, onChange, assetBase = '/', details, onD
           ))}
         </div>
       </div>
-      <fieldset tabIndex={0} className="grid max-h-[36rem] min-w-0 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-3 lg:grid-cols-4">
+      <fieldset className="grid min-w-0 grid-cols-2 gap-3 p-0.5 sm:grid-cols-3 lg:grid-cols-4">
         <legend className="sr-only">Select a hairstyle</legend>
         {styles.map(({ id, label }) => (
           <label key={id} className={`relative cursor-pointer overflow-hidden rounded-lg border-2
             focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600
-            ${id === value ? 'border-blue-600' : 'border-theme-border hover:border-blue-500'}`}>
-            <input className="sr-only" type="radio" name={groupId} value={id} checked={id === value}
+            ${id === value && !photo?.selected ? 'border-blue-600' : 'border-theme-border hover:border-blue-500'}`}>
+            <input className="sr-only" type="radio" name={groupId} value={id} checked={id === value && !photo?.selected}
               onChange={() => onChange(id)} />
             <span className="relative block aspect-[4/5] bg-stone-200">
               <img src={`${assetBase}hairstyles/${hairstylePreviewFile(id, sex)}`} alt="" loading="lazy"
                 className="absolute inset-0 h-full w-full object-cover" />
             </span>
             <span className="block px-3 py-2.5 text-sm font-medium">{label}</span>
-            {id === value && <span aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-white">✓</span>}
+            {id === value && !photo?.selected && <span aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-white">✓</span>}
           </label>
         ))}
         {styles.length === 0 && <p className="col-span-full text-sm">No hairstyles match these filters.</p>}

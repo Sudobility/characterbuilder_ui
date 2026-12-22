@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HAIRSTYLE_CATALOG, type FaceSpec, type FormaHead } from '@sudobility/characterbuilder_types';
-import { Button } from '../../ui';
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@sudobility/components';
+import type { WizardAction } from '../WizardLayout';
 import { faceSpecToForma, type HeadValues } from '@sudobility/characterbuilder_lib';
 
 type ControlKey = keyof HeadValues;
@@ -51,6 +52,22 @@ function loadRenderer(path: string): Promise<RendererModule> {
   return loading;
 }
 
+function SettingSelect({ label, value, options, onChange }: {
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  onChange(value: string): void;
+}) {
+  return <label className="flex flex-col gap-1 text-sm">{label}
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {options.map(([key, text]) => <SelectItem value={key} key={key}>{text}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  </label>;
+}
+
 const viewOptions = [
   ['surface', 'Surface'], ['muscles', 'Muscles'], ['bone', 'Bone'],
   ['section', 'Section'], ['displacement', 'Displacement'],
@@ -72,12 +89,13 @@ const label = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2')
   .replace(/\bK(\d)/g, 'point $1').replace(/^./, (c) => c.toUpperCase());
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
-export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBuild = false }: {
+export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBuild = false, onActionChange }: {
   spec: FaceSpec;
   onChange: (settings: FormaHead | undefined) => void;
   onApprove: (reference: string) => void;
   assetBase?: string;
   autoBuild?: boolean;
+  onActionChange: (action: WizardAction | undefined) => void;
 }) {
   const [attempt, setAttempt] = useState(autoBuild ? 1 : 0);
   const [runtime, setRuntime] = useState<RendererModule>();
@@ -164,6 +182,15 @@ export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBu
     }
   };
 
+  const actionLabel = error ? 'Retry 3D viewer' : ready ? 'Use this head' : attempt ? 'Loading Forma 3D…' : 'Build 3D head';
+  const actionDisabled = !error && (ready ? rendered !== configured : Boolean(attempt));
+  const action = useRef(tryBuild);
+  useEffect(() => { action.current = ready && !error ? approve : tryBuild; });
+  useEffect(() => {
+    onActionChange({ label: actionLabel, disabled: actionDisabled, onPress: () => action.current() });
+    return () => onActionChange(undefined);
+  }, [actionLabel, actionDisabled, onActionChange]);
+
   return (
     <section className="overflow-hidden rounded-xl border border-theme-border bg-theme-bg-primary">
       <header className="border-b border-theme-border p-4 sm:p-5">
@@ -195,8 +222,7 @@ export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBu
               }}
             />
             {!ready && <div className="absolute inset-0 grid place-content-center px-6 text-center text-stone-800">
-              {attempt && !error ? <p role="status">Loading Forma 3D…</p> :
-                <Button variant="primary" onClick={tryBuild}>{error ? 'Retry 3D viewer' : 'Build 3D head'}</Button>}
+              {Boolean(attempt) && !error && <p role="status">Loading Forma 3D…</p>}
             </div>}
           </div>
           {ready && <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Camera controls">
@@ -209,43 +235,28 @@ export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBu
           {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
           {style && !('formaPreset' in style) && style.id !== 'bald' && overrides?.groom === undefined &&
             <p className="mt-2 text-sm text-theme-text-secondary">The portrait will use {style.label.toLowerCase()}. Forma has no matching 3D groom.</p>}
-          {ready && <Button variant="primary" className="mt-3" onClick={approve} disabled={!!error || rendered !== configured}>Use this head</Button>}
         </div>
         {ready && runtime && configured && <div className="flex min-w-0 flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm">View
-              <select className="rounded border border-theme-border bg-theme-bg-primary p-2"
-                value={configured.view ?? 'surface'} onChange={(event) => update({ view: event.target.value as FormaHead['view'] })}>
-                {viewOptions.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm">3D groom
-              <select className="rounded border border-theme-border bg-theme-bg-primary p-2"
-                value={overrides?.groom ?? ''} onChange={(event) => {
-                  const groom = event.target.value === '' ? undefined : Number(event.target.value);
-                  const { hair: _hair, ...flags } = overrides?.flags ?? {};
-                  update({ groom, flags });
-                }}>
-                <option value="">From hairstyle</option>
-                {presetLabels.map((title, index) => <option key={title} value={index}>{title}</option>)}
-              </select>
-            </label>
+            <SettingSelect label="View" value={configured.view ?? 'surface'} options={viewOptions}
+              onChange={(value) => update({ view: value as FormaHead['view'] })} />
+            <SettingSelect label="3D groom" value={overrides?.groom?.toString() ?? 'from-hairstyle'}
+              options={[[ 'from-hairstyle', 'From hairstyle' ], ...presetLabels.map((name, i) => [String(i), name] as const)]}
+              onChange={(value) => {
+                const groom = value === 'from-hairstyle' ? undefined : Number(value);
+                const { hair: _hair, ...flags } = overrides?.flags ?? {};
+                update({ groom, flags });
+              }} />
             <label className="flex flex-col gap-1 text-sm">Hair color
               <input type="color" value={configured.hairColor ?? '#201916'}
                 onChange={(event) => update({ hairColor: event.target.value })} />
             </label>
-            <label className="flex flex-col gap-1 text-sm">Shirt color
-              <select className="rounded border border-theme-border bg-theme-bg-primary p-2"
-                value={configured.shirtColor ?? 0} onChange={(event) => update({ shirtColor: Number(event.target.value) })}>
-                {['Pearl', 'Navy', 'Slate', 'Black'].map((name, index) => <option key={name} value={index}>{name}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm">Background
-              <select className="rounded border border-theme-border bg-theme-bg-primary p-2"
-                value={configured.background ?? 0} onChange={(event) => update({ background: Number(event.target.value) })}>
-                {['Cool gray', 'White', 'Charcoal', 'Warm gray'].map((name, index) => <option key={name} value={index}>{name}</option>)}
-              </select>
-            </label>
+            <SettingSelect label="Shirt color" value={String(configured.shirtColor ?? 0)}
+              options={['Pearl', 'Navy', 'Slate', 'Black'].map((name, i) => [String(i), name])}
+              onChange={(value) => update({ shirtColor: Number(value) })} />
+            <SettingSelect label="Background" value={String(configured.background ?? 0)}
+              options={['Cool gray', 'White', 'Charcoal', 'Warm gray'].map((name, i) => [String(i), name])}
+              onChange={(value) => update({ background: Number(value) })} />
           </div>
           <details className="rounded border border-theme-border p-3">
             <summary className="cursor-pointer text-sm font-medium">Skin tint</summary>
@@ -285,7 +296,7 @@ export function HeadBuilder({ spec, onChange, onApprove, assetBase = '/', autoBu
                   ? 'border-blue-600 bg-blue-600 text-white' : 'border-theme-border'}`}
                 onClick={() => { setQuery(''); setControlGroup(group); }}>{group}</button>)}
           </div>
-          <div className="max-h-72 space-y-3 overflow-y-auto rounded border border-theme-border p-3">
+          <div className="space-y-3 rounded border border-theme-border p-3">
             {controls?.map(({ key, range: [min, max, step], value }) => {
               const current = configured.values[key] ?? value;
               return <label key={key} className="block text-sm">
