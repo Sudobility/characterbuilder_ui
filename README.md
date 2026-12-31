@@ -1,63 +1,72 @@
 # @sudobility/characterbuilder_ui
 
-Reusable CharacterBuilder UI, extracted from `characterbuilder_app` and consumed
-the same way `sudojo_app` consumes `@sudobility/sudojo_ui`.
+CharacterBuilder's UI components for web and React Native, built on
+[`@sudobility/ui`](https://github.com/Sudobility/ui).
 
-It holds the **characterbuilder-specific** presentational layer:
+## Exports
 
-- **FaceSpec editor** — `FaceSpecForm`, `FaceSpecGroupCard` (renders the trait
-  feature groups generically).
-- **Trait-icon art** — the bespoke SVG line-art set for every FaceSpec option
-  (`TraitIcon`, `TraitOption`, `hasTraitIcon`).
-- **Portrait / generation panels** — `ImageTile` (authed image bytes → object
-  URL), `FullBodyPanel`, `VariationPanel`.
-- **Ancestry** — `AncestryPicker` (+ `pathLabel`, `pathForAncestry`).
-- **Localized routing helpers** — `LocalizedLink`, `LinkWrapper`,
-  `LocalizedNavigate`, `useLocalizedNavigate`, plus the language config
-  (`SUPPORTED_LANGUAGES`, `DEFAULT_LANGUAGE`, `LANGUAGE_CONFIGS`, …).
-- **Breadcrumbs** — `useBreadcrumbs`, `BreadcrumbBuilder` (URL-derived).
-- **Misc** — `ErrorBoundary`, image helpers (`downloadImage`,
-  `fileToDownscaledDataUrl`, `blobToDownscaledDataUrl`).
+- **Editor**: `FaceSpecForm`, `FaceSpecGroupCard` (a card of controls for a
+  `characterbuilder_lib` feature group; `renderTraitOption` slot for the
+  host's trait illustrations), `AncestryPicker`, `LookalikeLevelPicker`.
+- **Head**: `HairstylePicker` (the catalog with its filters, previews from
+  `assetBase`), `ApprovedHead`.
+- **Portrait**: `ImageTile` (draws `src` / `failed`; selection, caption,
+  download), `VariationPanel` (`useVariation`), `FullBodyPanel`
+  (`useFullBodySheet`, `onAddClothing`); both panels take
+  `renderResultImage`.
+- **Wizard**: `WizardLayout`, and the `WizardAction` type a step reports its
+  main action with.
+- **Host**: `CharacterbuilderUiProvider`, `useTexts`, `useIcon`, `Icon`,
+  `useNavigation`, `useNotify`; `CharacterbuilderTexts`,
+  `DEFAULT_CHARACTERBUILDER_TEXTS`, `fill`, `plural`;
+  `CharacterbuilderIconName`, `DEFAULT_CHARACTERBUILDER_ICONS`, `glyph`.
+- **Helpers**: `generationText`, `variationFieldLabel`.
+- Types: `<Component>Props` for every component, `RenderTraitOption`,
+  `SetFeature`, `GenerationTexts`.
 
-Generic app-shell/auth pieces (the page shell, the topbar auth-action adapter,
-and the sign-in gate) live in `@sudobility/building_blocks`, not here.
+Not here, because they are bound to a platform: the 3D head builder, the
+trait illustrations, image loading, the file picker, the error boundary and
+the route-name navigator. Each app owns its own.
 
-## Install
+Every component is written once, on `@sudobility/ui/components`: there is
+no per-platform file, and the library imports neither `react-native` nor
+`@sudobility/components(-rn)`. Looks that differ (a CSS grid on the web,
+wrapped columns on React Native) are `UI_PLATFORM` branches in the same
+file.
 
-The `@sudobility` scope is published to GitHub Packages, so installing needs a
-GitHub token with `read:packages` (see `.npmrc` / `NODE_AUTH_TOKEN`).
+## Wiring
 
-```sh
-bun install
+Mount the provider once near the root, then render components with props.
+
+### Web
+
+```tsx
+import { CharacterbuilderUiProvider } from '@sudobility/characterbuilder_ui';
+
+<CharacterbuilderUiProvider
+  texts={texts}          // built from the app's i18n
+  icons={icons}          // optional: check, download, close
+  href={path => `/${lang}${path}`}
+  navigate={navigate}    // React Router
+  notify={(...a) => getInfoService().show(...a)}
+>
+  <App />
+</CharacterbuilderUiProvider>
 ```
 
-## Build
+Tailwind `content`: `./node_modules/@sudobility/characterbuilder_ui/dist/**/*.js`.
 
-```sh
-bun run build      # tsc -p tsconfig.build.json → dist/, then fix ESM import specifiers
-bun run typecheck  # tsc --noEmit
-```
+### React Native
 
-The build compiles with `tsc` and then runs `scripts/fix-esm-imports.mjs`, which
-rewrites the emitted relative import specifiers to fully-qualified Node-ESM paths.
+The same provider; the components navigate nowhere, so `navigate` can be
+left out. Metro reads `src` through the `react-native` export condition;
+Tailwind `content`:
+`./node_modules/@sudobility/characterbuilder_ui/src/**/*.{ts,tsx}`.
+`HairstylePicker` needs `assetBase`, the URL of the web app that serves
+`hairstyles/`.
 
-## Local development against `characterbuilder_app`
+## Development
 
-`characterbuilder_app`'s `vite.config.ts` aliases this package to `../characterbuilder_ui/src/index.ts`
-when the sibling repo exists, so the dev server picks up source live. For the
-app's production build (which resolves `node_modules`), rebuild + link:
-
-```sh
-cd characterbuilder_ui && bun run build && bun link
-cd ../characterbuilder_app && bun link @sudobility/characterbuilder_ui
-```
-
-## Peer dependencies
-
-`react`, `react-dom`, `react-router-dom`, `@tanstack/react-query`,
-`@sudobility/components`, `@sudobility/building_blocks`, and
-`@sudobility/characterbuilder_{types,client,lib}`.
-
-## License
-
-BUSL-1.1
+    bun install
+    bun run verify
+    ~/projects/ui/scripts/dev-sync.sh . ../characterbuilder_app ../characterbuilder_app_rn   # try it in the apps before a release

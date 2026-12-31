@@ -1,10 +1,24 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "removeComments": false
+    "noEmit": false,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "declarationMap": true,
+    "sourceMap": true
   },
-  "exclude": ["node_modules", "dist"]
+  "include": ["src"],
+  "exclude": [
+    "src/native",
+    "**/*.native.ts",
+    "**/*.native.tsx",
+    "**/*.ios.ts",
+    "**/*.ios.tsx",
+    "**/*.android.ts",
+    "**/*.android.tsx",
+    "**/*.windows.ts",
+    "**/*.windows.tsx",
+    "**/*.macos.ts",
+    "**/*.macos.tsx"
+  ]
 }

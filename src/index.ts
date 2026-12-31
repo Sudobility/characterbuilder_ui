@@ -1,49 +1,37 @@
-/**
- * @sudobility/characterbuilder_ui — reusable, PRESENTATIONAL CharacterBuilder UI.
- *
- * Mirrors `@sudobility/sudojo_ui`: components here hold no business logic, no
- * network, and no localized strings. State + logic come from
- * `@sudobility/characterbuilder_lib` hooks, network from
- * `@sudobility/characterbuilder_client`, and every user-facing string is passed
- * in — as plain pre-localized props, or (for the string-heavy generation panels)
- * via an injected `localize` callback. Navigation goes through the `Navigator`
- * contract, never react-router.
- *
- * Generic app-shell/auth pieces live in `@sudobility/building_blocks`, not here.
- */
+export * from './host';
+export * from './texts';
+export * from './icons';
 
-// Localization callback type (passed into string-heavy components)
-export type { Localize } from './localize';
+// editor
+export { FaceSpecForm, FaceSpecGroupCard } from './editor/FaceSpecForm';
+export type {
+  FaceSpecFormProps,
+  FaceSpecGroupCardProps,
+  RenderTraitOption,
+  SetFeature,
+} from './editor/FaceSpecForm';
+export { AncestryPicker } from './editor/AncestryPicker';
+export type { AncestryPickerProps } from './editor/AncestryPicker';
+export { LookalikeLevelPicker } from './editor/LookalikeLevelPicker';
+export type { LookalikeLevelPickerProps } from './editor/LookalikeLevelPicker';
 
-// Navigation contract (the app supplies the concrete react-router adapter)
-export { NavigatorProvider, useNavigator } from './navigation/navigator';
+// head
+export { HairstylePicker } from './head/HairstylePicker';
+export type { HairstylePickerProps } from './head/HairstylePicker';
+export { ApprovedHead } from './head/ApprovedHead';
+export type { ApprovedHeadProps } from './head/ApprovedHead';
 
-// FaceSpec editor
-export {
-  FaceSpecForm,
-  FaceSpecGroupCard,
-  type FaceSpecFormLabels,
-} from './components/FaceSpecForm';
+// portrait
+export { ImageTile } from './portrait/ImageTile';
+export type { ImageTileProps } from './portrait/ImageTile';
+export { FullBodyPanel } from './portrait/FullBodyPanel';
+export type { FullBodyPanelProps } from './portrait/FullBodyPanel';
+export { VariationPanel } from './portrait/VariationPanel';
+export type { VariationPanelProps } from './portrait/VariationPanel';
 
-// Portrait / generation panels (pure; driven by lib hooks)
-export { ImageTile, type ImageTileLabels } from './components/ImageTile';
-export { FullBodyPanel, type FullBodyPanelProps } from './components/FullBodyPanel';
-export { VariationPanel, type VariationPanelProps } from './components/VariationPanel';
+// wizard
+export { WizardLayout } from './wizard/WizardLayout';
+export type { WizardAction, WizardLayoutProps } from './wizard/WizardLayout';
 
-// Ancestry (taxonomy logic now lives in characterbuilder_lib)
-export { AncestryPicker } from './components/AncestryPicker';
-
-// Trait icons (bespoke SVG line-art)
-export { TraitIcon, TraitOption, hasTraitIcon } from './components/trait-icons';
-
-// Error boundary
-export { ErrorBoundary } from './components/shell/ErrorBoundary';
-
-export { LookalikeLevelPicker, type LookalikeLevelPickerProps } from './components/LookalikeLevelPicker';
-
-export { HairstylePicker } from './components/head/HairstylePicker';
-export { HeadBuilder } from './components/head/HeadBuilder';
-export { EmbeddedHeadBuilder } from './components/head/EmbeddedHeadBuilder';
-export { ApprovedHead } from './components/head/ApprovedHead';
-
-export { WizardLayout, type WizardAction } from './components/WizardLayout';
+// helpers
+export { generationText, variationFieldLabel } from './format';
