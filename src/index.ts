@@ -35,3 +35,5 @@ export type { WizardAction, WizardLayoutProps } from './wizard/WizardLayout';
 
 // helpers
 export { generationText, variationFieldLabel } from './format';
+
+export * from './Studio';
